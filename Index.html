@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>PCOS Treningsplan</title>
+  
+  <!-- Henter Tailwind CSS for design -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Henter React og Babel for å kjøre koden direkte i nettleseren -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <!-- Henter FontAwesome for ikoner -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <style>
+    /* Skjuler scrollbar for et renere app-utseende, men beholder funksjonen */
+    .scrollbar-hide::-webkit-scrollbar { display: none; }
+    .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+    body { 
+      -webkit-tap-highlight-color: transparent; /* Fjerner blå blink ved trykk på mobil */
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; 
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 pb-24">
+  
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // --- DATA: Treningsprogram basert på PCOS-malen ---
+    const workoutData = [
+      {
+        id: 'day1',
+        title: 'Økt 1: Underkropp A',
+        subtitle: 'Styrke & Posterior Chain',
+        exercises: [
+          {
+            name: 'Markløft (Barbell)',
+            sets: 4,
+            reps: '5',
+            restTime: 180,
+            restLabel: '3-5 min',
+            muscles: 'Gluteus maximus, hamstrings, quadriceps, erector spinae (korsrygg), latissimus dorsi.',
+            position: 'Føttene i hoftebredde. Grip stangen med overhåndsgrep rett utenfor leggene. Trekk skulderbladene ned og bak (scapular depresjon) for å aktivere lats og stabilisere ryggraden. Kjernen strammes hardt.',
+            execution: {
+              concentric: '1-2 sek: "Press gulvet bort" med hælene. Første del drives av quadriceps, deretter tar glutes og hamstrings over for å fullføre hofteekstensjonen på toppen. Ikke overstrekk ryggen.',
+              eccentric: '3 sek: Skyv hoften bakover (hip hinge) og senk stangen tett inntil kroppen ned til gulvet med full kontroll.'
+            }
+          },
+          {
+            name: 'Benpress (Høy fotstilling)',
+            sets: 3,
+            reps: '8',
+            restTime: 120,
+            restLabel: '2-3 min',
+            muscles: 'Gluteus maximus (setet) og hamstrings (bakside lår).',
+            position: 'Plasser føttene høyt oppe på platen, ca. skulderbredde. Dette skaper økt hoftefleksjon og redusert knevandring, noe som flytter belastningen fra fremside lår over til bakside og sete. Rygg og korsrygg presses flatt mot setet.',
+            execution: {
+              eccentric: '3-4 sek: Senk vekten langsomt og kontrollert mot deg til knærne er i ca. 90 grader, eller så langt mobiliteten tillater uten at korsryggen løfter seg fra setet.',
+              concentric: '1 sek: Skyv plattformen eksplosivt oppover ved å presse gjennom hælene. Ikke lås knærne helt ut på toppen.'
+            }
+          },
+          {
+            name: 'Liggende Leg Curl',
+            sets: 3,
+            reps: '10',
+            restTime: 90,
+            restLabel: '90 sek',
+            muscles: 'Hamstrings (isolert).',
+            position: 'Ligg flatt på magen med kneskålene rett utenfor kanten av puten. Puten skal hvile rett over hælene (på akillessenen). For mer kraft: Trekk tærne mot skinnbenet (dorsifleksjon) for å bruke leggene som assistent. For 100% isolasjon: Hold tærne nøytrale/avslappet.',
+            execution: {
+              concentric: '1-2 sek: Bøy knærne og trekk puten så langt opp mot setet som mulig. Klem muskelen hardt på toppen.',
+              eccentric: '3 sek: Hold igjen vekten på vei tilbake. Stopp rett før bena er helt strake for å holde konstant spenning (mekanisk tensjon).'
+            }
+          },
+          {
+            name: 'Manual Utfall',
+            sets: 3,
+            reps: '10 pr. ben',
+            restTime: 120,
+            restLabel: '2 min',
+            muscles: 'Quadriceps, gluteus, hamstrings og kjernemuskulatur (balanse).',
+            position: 'Stå med føttene i hoftebredde med en manual i hver hånd. Hold brystet høyt, skuldrene tilbake og blikket rett frem. Hold en stolt holdning for å åpne brystkassen.',
+            execution: {
+              eccentric: '3 sek: Ta et kontrollert steg fremover. Senk hoften rett ned til det bakre kneet nesten berører gulvet. Det fremre kneet skal peke i samme retning som tærne, og ikke falle innover.',
+              concentric: '1 sek: Skyv kraftig ifra med hælen på den fremre foten for å returnere til startposisjonen i én glidende bevegelse.'
+            }
+          },
+          {
+            name: 'Smith Maskin Legghev',
+            sets: 4,
+            reps: '12-15',
+            restTime: 60,
+            restLabel: '60 sek',
+            muscles: 'Gastrocnemius og soleus (leggmusklene).',
+            position: 'Plasser en stepkasse eller vektskive under stangen i Smith-maskinen. Stå med tåballene på kanten slik at hælene kan senkes fritt. Stangen hviler på øvre del av ryggen (traps), kjerne spennes.',
+            execution: {
+              eccentric: '3 sek: Senk hælene sakte ned mot gulvet til du kjenner en dyp strekk i baksiden av leggene.',
+              concentric: '1 sek: Press deg eksplosivt opp på tå så høyt du klarer. Hold topposisjonen (peak contraction) i 1 sekund.'
+            }
+          }
+        ]
+      },
+      {
+        id: 'day2',
+        title: 'Økt 2: Overkropp A',
+        subtitle: 'Generell Styrke & Press',
+        exercises: [
+          {
+            name: 'Benkpress (Stang)',
+            sets: 4,
+            reps: '6',
+            restTime: 180,
+            restLabel: '3 min',
+            muscles: 'Pectoralis major (bryst), anterior deltoid (fremre skulder), triceps.',
+            position: 'Ligg på benken med "fem punkter i kontakt": Bakhodet, skulderbladene, setet, og begge føttene solid plantet i gulvet. Trekk skulderbladene hardt sammen og ned (scapular retraksjon) for å beskytte skuldrene og skape en stabil base.',
+            execution: {
+              eccentric: '3 sek: Senk stangen i en lett bue (J-bane) ned til nedre del av brystbenet (sternum). Albuene skal peke ut ca. 45 grader fra kroppen, ikke rett ut til sidene.',
+              concentric: '1-2 sek: Press stangen kraftig opp og svakt bakover til startposisjonen over skuldrene. Hold spennet i ryggen hele tiden.'
+            }
+          },
+          {
+            name: 'Nedtrekk (Bredt grep)',
+            sets: 4,
+            reps: '8',
+            restTime: 120,
+            restLabel: '2 min',
+            muscles: 'Latissimus dorsi (ryggbredde), biceps, rhomboideus.',
+            position: 'Sitt med knærne godt festet under putene for å hindre at kroppen løfter seg. Ta et overhåndsgrep som er noe bredere enn skulderbredde. Len overkroppen lett bakover (ca. 10-30 grader).',
+            execution: {
+              concentric: '1-2 sek: Start bevegelsen ved å trekke skulderbladene ned, trekk deretter stangen ned til øvre del av brystet. Tenk at du trekker albuene ned i "baklommene" dine.',
+              eccentric: '3 sek: Før stangen kontrollert tilbake til startposisjonen, la latsene strekkes helt ut på toppen før neste repetisjon.'
+            }
+          },
+          {
+            name: 'Smith Skulderpress',
+            sets: 3,
+            reps: '10',
+            restTime: 120,
+            restLabel: '2 min',
+            muscles: 'Anterior og lateral deltoid (skuldre), triceps.',
+            position: 'Sett en benk til ca. 75-85 graders vinkel under Smith-maskinen. Sitt med stolt bryst, press korsryggen mot benken og hold et pronert grep litt bredere enn skulderbredde.',
+            execution: {
+              eccentric: '3 sek: Senk stangen kontrollert ned til haken/øvre del av brystet. Albuene bør peke lett fremover, ikke flaret rett ut til siden.',
+              concentric: '1-2 sek: Press stangen kraftig oppover til armene nesten er strake. Ikke bruk ryggen for å "jukse" opp vekten.'
+            }
+          },
+          {
+            name: 'Cable Flies (Midtre høyde)',
+            sets: 3,
+            reps: '12',
+            restTime: 60,
+            restLabel: '60 sek',
+            muscles: 'Pectoralis major (bryst - konstant tensjon).',
+            position: 'Sett trinsene i skulderhøyde. Stå midt i maskinen, ta ett skritt frem i splitt-stilling for balanse. Brystet opp og skuldrene tilbake. Ha en liten knekk i albuene.',
+            execution: {
+              concentric: '2 sek: Klem håndtakene sammen foran brystet som om du gir et stort tre en klem. Kryst brystmusklene (peak contraction) i 1 sekund.',
+              eccentric: '3 sek: Åpne armene rolig og kontrollert til du kjenner en god strekk i brystet, la ikke vekten dra skuldrene ut av posisjon.'
+            }
+          },
+          {
+            name: 'Planke',
+            sets: 3,
+            reps: '45-60 sek',
+            restTime: 60,
+            restLabel: '60 sek',
+            muscles: 'Kjernemuskulatur (rectus abdominis, transversus abdominis).',
+            position: 'Støtt deg på underarmene og tærne. Albuene rett under skuldrene. Hold ryggen nøytral - kjernen skal være stram, setet svakt tiltet innunder deg (posterior bekkentilt).',
+            execution: {
+              concentric: 'Statisk hold: Fokuser på å trekke navlen inn mot ryggraden og stram setemuskulaturen. Pust rolig.',
+              eccentric: 'Pass på at korsryggen ikke henger ned, og at hoftene ikke skytes for høyt opp i luften. Avbryt settet hvis teknikken svikter.'
+            }
+          }
+        ]
+      },
+      {
+        id: 'day3',
+        title: 'Økt 3: Underkropp B',
+        subtitle: 'Hypertrofi & Quads',
+        exercises: [
+          {
+            name: 'Smith Maskin Knebøy',
+            sets: 3,
+            reps: '10-12',
+            restTime: 120,
+            restLabel: '2 min',
+            muscles: 'Quadriceps (hovedfokus), gluteus, adduktorer.',
+            position: 'Plasser stangen på øvre del av ryggen/nakken. Fordi det er en maskin, kan du plassere føttene litt lenger frem enn ved en fri knebøy. Føttene i skulderbredde. Dette tillater en dypere knebøy og en mer oppreist overkropp for ekstra quad-fokus.',
+            execution: {
+              eccentric: '3-4 sek: Sett deg bakover og ned som på en stol, hold brystet høyt. Gå så dypt du kan (helst til lårene er under parallell med gulvet) uten at korsryggen runder (butt wink).',
+              concentric: '1-2 sek: Press gjennom hele foten for å skyve deg opp igjen. Stram setet på toppen, men hold spenningen i bena.'
+            }
+          },
+          {
+            name: 'Benpress (Lav fotstilling)',
+            sets: 3,
+            reps: '12-15',
+            restTime: 90,
+            restLabel: '90 sek',
+            muscles: 'Quadriceps (ekstrem stimulering), spesielt vastus lateralis ved smal fotstilling.',
+            position: 'Plasser føttene lavt nede på plattformen og relativt smalt (under skulderbredde). Dette øker knefleksjonen kraftig, som flytter belastningen direkte på fremsiden av lårene.',
+            execution: {
+              eccentric: '3 sek: Senk platen kontrollert, la knærne vandre frem mot/over tærne. Dette skaper enorm strekk i quadriceps. Ryggen flat mot setet.',
+              concentric: '1 sek: Skyv jevnt oppover igjen. Siden reptallet er høyt, jobb i et rytmisk tempo uten pauser for å bygge opp metabolsk stress.'
+            }
+          },
+          {
+            name: 'Leg Extension',
+            sets: 3,
+            reps: '15',
+            restTime: 60,
+            restLabel: '60 sek',
+            muscles: 'Rectus femoris (den lange delen av quadriceps som krysser hoften).',
+            position: 'Sitt godt tilbake i setet. For maksimal aktivering, len overkroppen svakt bakover for å sette rectus femoris på strekk. Puten plasseres rett over anklene.',
+            execution: {
+              concentric: '1-2 sek: Spark bena oppover til knærne er helt utstrakt. Klem fremsiden av lårene steinhardt i 1 sekund på toppen.',
+              eccentric: '3 sek: Senk vekten langsomt og la muskelen kjempe mot tyngdekraften hele veien ned. Ikke "sprett" vekten i bunnen.'
+            }
+          },
+          {
+            name: 'Glute Bridge (Smith maskin)',
+            sets: 3,
+            reps: '12',
+            restTime: 90,
+            restLabel: '90 sek',
+            muscles: 'Gluteus maximus (isolasjon).',
+            position: 'Ligg på ryggen under stangen. Rull en tykk pad over stangen. Plasser stangen over hoftekammen. Føttene i hoftebredde tett opp mot setet. Haken trukket ned mot brystet gjennom bevegelsen.',
+            execution: {
+              concentric: '1-2 sek: Skyv hoftene kraftig opp mot taket ved å presse gjennom hælene. Skvis setet maksimalt når kroppen danner en rett linje fra knær til skuldre. Unngå svai i korsryggen.',
+              eccentric: '3 sek: Senk hoftene kontrollert tilbake til gulvet uten å miste muskelspenningen.'
+            }
+          },
+          {
+            name: 'Stående Legghev (Smith maskin)',
+            sets: 3,
+            reps: '15-20',
+            restTime: 60,
+            restLabel: '60 sek',
+            muscles: 'Gastrocnemius (legg).',
+            position: 'Bruk stepkasse. Stangen på nakken. Stå rett opp og ned. Siden bena er strake, treffer dette primært den øvre delen av leggen.',
+            execution: {
+              eccentric: '3 sek: Senk hælene dypest mulig for full strekk.',
+              concentric: '1 sek: Skyv opp på tå i et litt raskere tempo for å skape pump og utholdenhet. Klem på toppen.'
+            }
+          }
+        ]
+      },
+      {
+        id: 'day4',
+        title: 'Økt 4: Overkropp B',
+        subtitle: 'Ryggtykkelse & Lats-fokus',
+        exercises: [
+          {
+            name: 'En-arms Manualroing',
+            sets: 4,
+            reps: '10 pr. arm',
+            restTime: 90,
+            restLabel: '90 sek',
+            muscles: 'Latissimus dorsi (tykkelse), rhomboideus, bakre deltoid.',
+            position: 'Støtt deg med det ene kneet og den ene hånden på en flat benk. Kjernen er stram for å holde ryggen helt parallell med gulvet. Grip manualen fra gulvet.',
+            execution: {
+              concentric: '1-2 sek: Trekk albuen opp og litt bakover i en bue mot hoften (skulderstrebelse), fremfor rett opp mot brystet. Tenk på hånden som en krok.',
+              eccentric: '3 sek: Senk manualen langsomt ned igjen og la skulderbladet strekkes litt ut mot gulvet i bunnposisjonen for ekstra hypertrofi-potensial.'
+            }
+          },
+          {
+            name: 'Nedtrekk (Smalere grep)',
+            sets: 3,
+            reps: '12',
+            restTime: 90,
+            restLabel: '90 sek',
+            muscles: 'Nedre del av lats, biceps.',
+            position: 'Bruk gjerne et V-håndtak eller smalt overhåndsgrep. Sitt godt fastspent. Len overkroppen litt bakover og skyt brystet frem.',
+            execution: {
+              concentric: '1-2 sek: Trekk håndtaket ned mot midten av brystet, albuene skal gli tett inntil kroppen. Klem skulderbladene sammen nede.',
+              eccentric: '3 sek: Før håndtaket sakte opp igjen. La ryggmuskulaturen strekke seg godt helt i toppen.'
+            }
+          },
+          {
+            name: 'Manual Lateral Raises',
+            sets: 3,
+            reps: '15',
+            restTime: 60,
+            restLabel: '60 sek',
+            muscles: 'Lateral deltoid (siden av skulderen).',
+            position: 'Stå oppreist med en lett manual i hver hånd. Liten knekk i albuene, og armene lett foran kroppen (i scapularplanet, ca. 15 grader frem).',
+            execution: {
+              concentric: '1-2 sek: Løft manualene ut til siden til de er i skulderhøyde. Tenk at du skal helle vann ut av to kanner på toppen for å engasjere midtre skulder.',
+              eccentric: '3 sek: Senk vektene svært langsomt ned for å motvirke tyngdekraften, stopp like før de treffer kroppen for å holde tensjon.'
+            }
+          },
+          {
+            name: 'Face Pulls (Kabel)',
+            sets: 3,
+            reps: '15',
+            restTime: 60,
+            restLabel: '60 sek',
+            muscles: 'Bakre deltoid, rotator cuff, rhomboideus (viktig for holdning).',
+            position: 'Sett trinsen over hodehøyde med et tau. Stå stødig med lett knebøy. Grip tauet med håndflatene pekende mot hverandre eller overhåndsgrep.',
+            execution: {
+              concentric: '1-2 sek: Trekk tauet direkte mot ansiktet/øynene. I det tauet nærmer seg ansiktet, drar du hendene fra hverandre slik at overarmene er parallelle med gulvet.',
+              eccentric: '3 sek: Før armene langsomt fremover. Kjenn at musklene bak på skulderen jobber som brems.'
+            }
+          },
+          {
+            name: 'Straight-Arm Pulldown',
+            sets: 3,
+            reps: '12-15',
+            restTime: 60,
+            restLabel: '60 sek',
+            muscles: 'Latissimus dorsi (isolasjon).',
+            position: 'Stå vendt mot kabelmaskinen, høyt feste med tau eller rett stang. Ta et lite skritt tilbake, bøy lett i hoftene og hold armene tilnærmet strake (veldig liten knekk i albuen).',
+            execution: {
+              concentric: '1-2 sek: Med strake armer, press stangen/tauet ned i en stor bue inntil lårene. Stram latsene kraftig i bunnposisjonen.',
+              eccentric: '3-4 sek: Hev armene langsomt opp i buen igjen til du kjenner en intens strekk på siden av ribbekassen under armhulene.'
+            }
+          }
+        ]
+      }
+    ];
+
+    function App() {
+      const [activeTab, setActiveTab] = useState(workoutData[0].id);
+      const [checkedSets, setCheckedSets] = useState({});
+      const [expandedExc, setExpandedExc] = useState({});
+      
+      const [timerActive, setTimerActive] = useState(false);
+      const [timeLeft, setTimeLeft] = useState(0);
+      const [totalTime, setTotalTime] = useState(0);
+      const timerRef = useRef(null);
+
+      const activeWorkout = workoutData.find(w => w.id === activeTab);
+
+      const toggleSet = (exerciseIndex, setIndex) => {
+        const key = `${activeTab}_${exerciseIndex}_${setIndex}`;
+        setCheckedSets(prev => ({ ...prev, [key]: !prev[key] }));
+      };
+
+      const toggleExpand = (exerciseIndex) => {
+        const key = `${activeTab}_${exerciseIndex}`;
+        setExpandedExc(prev => ({ ...prev, [key]: !prev[key] }));
+      };
+
+      const startTimer = (seconds) => {
+        clearInterval(timerRef.current);
+        setTimeLeft(seconds);
+        setTotalTime(seconds);
+        setTimerActive(true);
+
+        timerRef.current = setInterval(() => {
+          setTimeLeft(prev => {
+            if (prev <= 1) {
+              clearInterval(timerRef.current);
+              setTimerActive(false);
+              if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+              return 0;
+            }
+            return prev - 1;
+          });
+        }, 1000);
+      };
+
+      const stopTimer = () => {
+        clearInterval(timerRef.current);
+        setTimerActive(false);
+        setTimeLeft(0);
+      };
+
+      const formatTime = (seconds) => {
+        const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+        const s = (seconds % 60).toString().padStart(2, '0');
+        return `${m}:${s}`;
+      };
+
+      const calculateProgress = () => {
+        if (!activeWorkout) return 0;
+        let totalSets = 0;
+        let completedSets = 0;
+        activeWorkout.exercises.forEach((exc, eIdx) => {
+          totalSets += exc.sets;
+          for (let s = 0; s < exc.sets; s++) {
+            if (checkedSets[`${activeTab}_${eIdx}_${s}`]) completedSets++;
+          }
+        });
+        return totalSets === 0 ? 0 : Math.round((completedSets / totalSets) * 100);
+      };
+
+      return (
+        <div className="min-h-screen">
+          
+          <header className="bg-indigo-600 text-white p-4 shadow-md sticky top-0 z-10">
+            <div className="max-w-md mx-auto">
+              <h1 className="text-2xl font-bold tracking-tight">PCOS Treningsplan</h1>
+              <p className="text-indigo-200 text-sm mt-1">Styrke, Hypertrofi & Hormonell Balanse</p>
+            </div>
+            
+            <div className="flex overflow-x-auto mt-4 gap-2 pb-1 scrollbar-hide max-w-md mx-auto">
+              {workoutData.map((day) => (
+                <button
+                  key={day.id}
+                  onClick={() => setActiveTab(day.id)}
+                  className={`flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+                    activeTab === day.id 
+                      ? 'bg-white text-indigo-700 shadow-sm' 
+                      : 'bg-indigo-500/50 text-indigo-100 hover:bg-indigo-400/50'
+                  }`}
+                >
+                  {day.title.split(':')[0]}
+                </button>
+              ))}
+            </div>
+          </header>
+
+          <main className="max-w-md mx-auto p-4 space-y-4">
+            
+            <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-100">
+              <h2 className="text-xl font-bold text-slate-800">{activeWorkout.title}</h2>
+              <p className="text-indigo-600 font-medium mb-3">{activeWorkout.subtitle}</p>
+              
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2 text-slate-500 text-sm">
+                  <i className="fa-solid fa-chart-line"></i>
+                  <span>Progresjon: {calculateProgress()}%</span>
+                </div>
+                <div className="w-1/2 bg-slate-200 rounded-full h-2">
+                  <div 
+                    className="bg-indigo-600 h-2 rounded-full transition-all duration-300" 
+                    style={{ width: `${calculateProgress()}%` }}
+                  ></div>
+                </div>
+              </div>
+            </div>
+
+            {activeWorkout.exercises.map((exc, eIdx) => {
+              const isExpanded = expandedExc[`${activeTab}_${eIdx}`];
+              return (
+                <div key={eIdx} className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                  
+                  <div 
+                    className="p-4 flex items-center justify-between cursor-pointer hover:bg-slate-50 active:bg-slate-100"
+                    onClick={() => toggleExpand(eIdx)}
+                  >
+                    <div>
+                      <h3 className="font-bold text-lg text-slate-800">{exc.name}</h3>
+                      <p className="text-sm text-slate-500 font-medium">
+                        {exc.sets} sett × {exc.reps} reps • Hvile: {exc.restLabel}
+                      </p>
+                    </div>
+                    {isExpanded ? <i className="fa-solid fa-chevron-up text-slate-400"></i> : <i className="fa-solid fa-chevron-down text-slate-400"></i>}
+                  </div>
+
+                  {isExpanded && (
+                    <div className="p-4 pt-0 border-t border-slate-100 bg-slate-50/50 text-sm text-slate-700 space-y-4">
+                      <div className="mt-3">
+                        <span className="font-semibold text-indigo-700 block mb-1">🎯 Målmuskulatur:</span>
+                        {exc.muscles}
+                      </div>
+                      <div>
+                        <span className="font-semibold text-indigo-700 block mb-1">📍 Posisjon & Benstilling:</span>
+                        {exc.position}
+                      </div>
+                      <div className="bg-white p-3 rounded-lg border border-slate-200 space-y-2">
+                        <span className="font-semibold text-slate-800 flex items-center gap-1">
+                          <i className="fa-solid fa-circle-info text-indigo-600"></i> Utførelse:
+                        </span>
+                        <p><strong className="text-slate-900">Eksentrisk (Senkefase):</strong> {exc.execution.eccentric}</p>
+                        <p><strong className="text-slate-900">Konsentrisk (Løftefase):</strong> {exc.execution.concentric}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="bg-slate-50 p-4 border-t border-slate-200">
+                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Registrer Sett</p>
+                    <div className="flex flex-wrap gap-2">
+                      {[...Array(exc.sets)].map((_, sIdx) => {
+                        const isChecked = checkedSets[`${activeTab}_${eIdx}_${sIdx}`];
+                        return (
+                          <button
+                            key={sIdx}
+                            onClick={() => toggleSet(eIdx, sIdx)}
+                            className={`flex items-center justify-center w-12 h-12 rounded-lg border-2 font-bold text-lg transition-all
+                              ${isChecked 
+                                ? 'bg-emerald-500 border-emerald-500 text-white shadow-sm' 
+                                : 'bg-white border-slate-300 text-slate-400 hover:border-indigo-400'
+                              }`}
+                          >
+                            {isChecked ? <i className="fa-solid fa-check text-xl"></i> : sIdx + 1}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    
+                    <button 
+                      onClick={() => startTimer(exc.restTime)}
+                      className="mt-4 w-full flex items-center justify-center gap-2 bg-indigo-100 text-indigo-700 hover:bg-indigo-200 py-3 rounded-lg font-semibold transition-colors active:scale-[0.98]"
+                    >
+                      <i className="fa-regular fa-clock"></i>
+                      Start hvile ({exc.restLabel})
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </main>
+
+          {timerActive && (
+            <div className="fixed bottom-4 left-4 right-4 max-w-md mx-auto bg-slate-900 text-white rounded-2xl p-4 shadow-2xl border border-slate-700 flex items-center justify-between z-50">
+              <div className="flex items-center gap-3">
+                <div className="bg-indigo-600 p-2.5 rounded-full">
+                  <i className="fa-regular fa-clock text-xl"></i>
+                </div>
+                <div>
+                  <p className="text-xs text-slate-400 font-medium">Hviletid gjenstår</p>
+                  <div className="text-3xl font-mono font-bold tracking-wider">
+                    {formatTime(timeLeft)}
+                  </div>
+                </div>
+              </div>
+              
+              <div className="flex items-center gap-2">
+                <button 
+                  onClick={() => startTimer(totalTime)}
+                  className="w-10 h-10 flex items-center justify-center bg-slate-800 hover:bg-slate-700 rounded-full transition-colors text-slate-300"
+                >
+                  <i className="fa-solid fa-play ml-0.5"></i>
+                </button>
+                <button 
+                  onClick={stopTimer}
+                  className="w-10 h-10 flex items-center justify-center bg-red-500/20 text-red-400 hover:bg-red-500/30 rounded-full transition-colors"
+                >
+                  <i className="fa-solid fa-xmark text-xl"></i>
+                </button>
+              </div>
+            </div>
+          )}
+
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
+
